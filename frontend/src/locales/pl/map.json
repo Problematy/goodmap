@@ -57,5 +57,7 @@
     "filterModeBooleanTooltip": "Odznaczone pokazuje wszystko; zaznaczenie zawęża wyniki tylko do tego",
     "filterModeThresholdBadge": "≤",
     "filterModeThresholdTooltip": "Wybranie wartości obejmuje też każdą niższą wartość",
-    "filterModeHelpAriaLabel": "Tryb filtra: {{description}}"
+    "filterModeHelpAriaLabel": "Tryb filtra: {{description}}",
+    "searchedPlace": "Szukane miejsce",
+    "clearSearch": "Wyczyść wyszukiwanie"
 }

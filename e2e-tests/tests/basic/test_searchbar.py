@@ -2,7 +2,8 @@
 Searchbar Tests
 
 Tests the address searchbar (Autocomplete + MapAutocomplete): typing a query,
-picking a Nominatim suggestion, and having the map fly to its coordinates.
+picking a Nominatim suggestion, having the map fly to the result at street
+level, and showing and clearing the search-result pin.
 
 Regression coverage for a bug where Nominatim's response has lat/lon as
 strings (e.g. `lat: "52.7365783"`), which failed a `typeof pick.lat !==
@@ -10,7 +11,6 @@ strings (e.g. `lat: "52.7365783"`), which failed a `typeof pick.lat !==
 rejected and the map never moved.
 """
 
-import re
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -38,6 +38,26 @@ FAKE_NOMINATIM_RESULT = {
     "display_name": "Rynek, Stare Miasto, Wrocław, województwo dolnośląskie, Polska",
     "boundingbox": ["51.1094", "51.1110", "17.0308", "17.0344"],
 }
+
+
+def _street_level_tile_selector() -> str:
+    """
+    CSS selector matching the tiles around the result's bounding box centre at
+    zoom 17 or 18 (street level), with a one-tile margin on each side.
+
+    The fake result's bbox is [51.1094, 51.1110, 17.0308, 17.0344], centred on
+    (51.1102, 17.0326). Slippy-map tile indices of that centre:
+      z17: x=71737, y=43816
+      z18: x=143474, y=87632
+    A zoom of 13 (the old behaviour) or the initial 12 can never match.
+    """
+    centres = {17: (71737, 43816), 18: (143474, 87632)}
+    return ", ".join(
+        f".leaflet-tile-container > img[src*='/{zoom}/{x + dx}/{y + dy}']"
+        for zoom, (x, y) in centres.items()
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+    )
 
 
 def _mock_nominatim(page: Page) -> None:
@@ -71,11 +91,10 @@ class TestSearchbar:
 
     def test_should_fly_to_picked_suggestion_coordinates(self, page: Page):
         """
-        Verify typing a query, picking the resulting suggestion, moves the
-        map to that suggestion's coordinates.
+        Verify typing a query and picking the resulting suggestion moves the
+        map to the suggestion and fits its bounding box at street level
+        (zoom 17-18).
         """
-        location = TEST_LOCATIONS["WROCLAW_MARKET_SQUARE"]
-
         search_input = page.get_by_placeholder("Search for an address")
         search_input.fill(SEARCH_TERM)
 
@@ -83,16 +102,35 @@ class TestSearchbar:
         expect(suggestion).to_be_visible(timeout=5000)
         suggestion.click()
 
-        # Leaflet only requests tiles at the final location once flyTo
-        # completes, so waiting for the destination tile implicitly
-        # synchronises on the animation end and confirms the map actually
-        # moved to the picked suggestion's coordinates. tile_pattern is pinned
-        # to zoom 13 and the seeded initial_view opens at 12, so this cannot
-        # pass without the map having moved - keep the two zooms different.
-        map_tile = page.locator(".leaflet-tile-container > img").first
-        expect(map_tile).to_have_attribute(
-            "src", re.compile(location["tile_pattern"]), timeout=FLY_TO_TIMEOUT
-        )
+        # Leaflet only requests tiles at the final location once flyToBounds
+        # completes, so waiting for a tile around the result's centre at zoom
+        # 17 or 18 implicitly synchronises on the animation end. The seeded
+        # initial_view opens at zoom 12, so this cannot pass without the map
+        # having moved and zoomed in to street level.
+        street_level_tile = page.locator(_street_level_tile_selector()).first
+        expect(street_level_tile).to_be_attached(timeout=FLY_TO_TIMEOUT)
 
         # The picked suggestion's text should now fill the search input.
         expect(search_input).to_have_value(FAKE_NOMINATIM_RESULT["display_name"])
+
+    def test_should_show_and_clear_search_result_pin(self, page: Page):
+        """
+        Verify the picked result is marked with a labelled pin, and that the
+        "Clear search" button removes the pin and empties the input.
+        """
+        search_input = page.get_by_placeholder("Search for an address")
+        search_input.fill(SEARCH_TERM)
+
+        suggestion = page.get_by_text(FAKE_NOMINATIM_RESULT["display_name"])
+        expect(suggestion).to_be_visible(timeout=5000)
+        suggestion.click()
+
+        pin = page.get_by_role(
+            "img", name=f"Searched place: {FAKE_NOMINATIM_RESULT['display_name']}"
+        )
+        expect(pin).to_be_visible(timeout=FLY_TO_TIMEOUT)
+
+        page.get_by_role("button", name="Clear search").click()
+
+        expect(pin).to_have_count(0)
+        expect(search_input).to_have_value("")

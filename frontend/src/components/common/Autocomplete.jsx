@@ -11,9 +11,11 @@ import useAutocomplete from '../../services/hooks/useAutocomplete';
  *
  * @param {Object} props - Component props
  * @param {Function} props.onClick - Callback function triggered when a suggestion is clicked
+ * @param {Function} [props.onClear] - Called when the search is cleared (clear button, Escape,
+ *   or the user deleting all text)
  * @returns {React.ReactElement} Autocomplete input with suggestion dropdown
  */
-const AutoComplete = ({ onClick }) => {
+const AutoComplete = ({ onClick, onClear = () => {} }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const searchTermDebounced = useDebounce(searchTerm);
     const { data, clear } = useAutocomplete(searchTermDebounced);
@@ -32,12 +34,27 @@ const AutoComplete = ({ onClick }) => {
     const handleInputChange = e => {
         const term = e.target.value;
         setSearchTerm(term);
+        if (term === '' && searchTerm !== '') onClear();
+    };
+
+    const clearSearch = useCallback(() => {
+        // Drop a pending suggestions reset from clickItem. Unreachable today (the 500ms input
+        // debounce outlasts the 400ms reset), but it guards against a shorter debounce.
+        clearTimeout(timeoutRef.current);
+        setSearchTerm('');
+        clear();
+        onClear();
+    }, [clear, onClear]);
+
+    const handleKeyDown = e => {
+        if (e.key === 'Escape') clearSearch();
     };
 
     const clickItem = useCallback(
         item => {
             setSearchTerm(item.display_name);
             onClick(item);
+            clearTimeout(timeoutRef.current);
             timeoutRef.current = setTimeout(() => {
                 clear();
             }, 400);
@@ -55,10 +72,21 @@ const AutoComplete = ({ onClick }) => {
                     type="text"
                     value={searchTerm}
                     onChange={handleInputChange}
+                    onKeyDown={handleKeyDown}
                     placeholder={t('search')}
                     $primaryColor={primaryColor}
                     $secondaryColor={secondaryColor}
                 />
+                {searchTerm && (
+                    <ClearButton
+                        type="button"
+                        onClick={clearSearch}
+                        aria-label={t('clearSearch')}
+                        $color={secondaryColor}
+                    >
+                        ×
+                    </ClearButton>
+                )}
             </InputBox>
 
             {data.some(it => it.display_name !== searchTerm) && (
@@ -82,6 +110,7 @@ const AutoComplete = ({ onClick }) => {
 
 AutoComplete.propTypes = {
     onClick: PropTypes.func.isRequired,
+    onClear: PropTypes.func,
 };
 
 const Box = styled.div`
@@ -91,7 +120,33 @@ const Box = styled.div`
 `;
 
 const InputBox = styled.div`
+    position: relative;
     height: 50px;
+`;
+
+const ClearButton = styled.button`
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: ${props => props.$color || 'black'};
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+        background-color: color-mix(in srgb, ${props => props.$color || 'black'} 10%, transparent);
+    }
+
+    &:focus-visible {
+        outline: 2px solid ${props => props.$color || 'black'};
+    }
 `;
 
 const StyledInput = styled.input`
@@ -102,6 +157,8 @@ const StyledInput = styled.input`
     text-overflow: ellipsis;
     white-space: nowrap;
     text-align: center;
+    padding: 0 40px;
+    box-sizing: border-box;
     outline: none;
     border: 2px solid;
     border-radius: 8px;
