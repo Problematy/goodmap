@@ -248,7 +248,15 @@ const ReportProblemForm = ({ placeId }) => {
                     />
                 </Label>
             )}
-            {problemType !== '' && <SubmitButton type="submit" value={t('submitProblem')} />}
+            {problemType !== '' && (
+                <SubmitButton
+                    type="submit"
+                    data-track="place_action"
+                    data-track-action="report"
+                    data-track-id={placeId}
+                    value={t('submitProblem')}
+                />
+            )}
         </Form>
     );
 };

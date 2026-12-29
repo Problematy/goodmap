@@ -284,6 +284,9 @@ const NavigateMeButton = ({ place }) => {
     const { t } = useTranslation();
     return (
         <a
+            data-track="place_action"
+            data-track-action="navigate"
+            data-track-id={place.metadata.uuid}
             href={`geo:${place.position[0]},${place.position[1]}?q=${place.position[0]},${place.position[1]}`}
             style={{ textDecoration: 'none', alignItems: 'center', height: '20%' }}
         >
@@ -305,7 +308,7 @@ const NavigateMeButton = ({ place }) => {
 
 NavigateMeButton.propTypes = {
     place: PropTypes.shape({
-        position: ((props, propName, componentName) => {
+        position: (props, propName, componentName) => {
             const position = props[propName];
             if (!Array.isArray(position)) {
                 return new Error(
@@ -323,6 +326,9 @@ NavigateMeButton.propTypes = {
                 );
             }
             return null;
+        },
+        metadata: PropTypes.shape({
+            uuid: PropTypes.string.isRequired,
         }).isRequired,
     }).isRequired,
 };
@@ -365,7 +371,13 @@ const LocationDetails = ({ place }) => (
             const entries = place.data.filter(entry => sectionOf(entry) === key);
             if (entries.length === 0) return null;
             return (
-                <Container key={key}>
+                // The server renders the CTA links, so their container carries the event.
+                <Container
+                    key={key}
+                    data-track={key === 'actions' ? 'place_action' : undefined}
+                    data-track-action="cta"
+                    data-track-id={place.metadata.uuid}
+                >
                     {/* Keyed by position: labels are translated, so two fields may share one.
                         The server's order is fixed per place, so the position is stable. */}
                     {entries.map(([category, value], index) =>
@@ -374,7 +386,17 @@ const LocationDetails = ({ place }) => (
                             <React.Fragment key={index}>
                                 <DetailLabel>{category}</DetailLabel>
                                 <DetailValue>
-                                    <LocationDetailsValue valueToDisplay={value} />
+                                    {/* Not on DetailValue: it fills the column, so clicks beside
+                                        the link would count too. */}
+                                    <span
+                                        data-track={
+                                            value?.type === 'hyperlink' ? 'place_action' : undefined
+                                        }
+                                        data-track-action="link"
+                                        data-track-id={place.metadata.uuid}
+                                    >
+                                        <LocationDetailsValue valueToDisplay={value} />
+                                    </span>
                                 </DetailValue>
                             </React.Fragment>
                         ) : (
@@ -395,6 +417,9 @@ LocationDetails.propTypes = {
         // [category, value] tuples where value's shape varies by field type - can't be typed more precisely.
         // eslint-disable-next-line react/forbid-prop-types
         data: PropTypes.arrayOf(PropTypes.array).isRequired,
+        metadata: PropTypes.shape({
+            uuid: PropTypes.string.isRequired,
+        }).isRequired,
     }).isRequired,
 };
 
@@ -442,7 +467,14 @@ const ShareLocationButton = ({ place }) => {
     };
 
     return (
-        <ActionButton type="button" onClick={handleShare} $hoverColor="#1976d2">
+        <ActionButton
+            type="button"
+            data-track="place_action"
+            data-track-action="share"
+            data-track-id={place.metadata.uuid}
+            onClick={handleShare}
+            $hoverColor="#1976d2"
+        >
             <ShareIcon style={{ fontSize: 14 }} />
             <span>{t('shareLocation')}</span>
         </ActionButton>

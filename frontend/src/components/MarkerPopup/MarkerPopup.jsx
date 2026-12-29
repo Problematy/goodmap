@@ -49,6 +49,16 @@ const LocationDetailsBoxWrapper = ({ theplace }) => {
         };
     }, [theplace.uuid]);
 
+    // Mounted on the first showing and kept, so each place counts once per page load. Not a
+    // `data-track` click: a link opens the popup too, and a marker click can also close it.
+    useEffect(() => {
+        document.dispatchEvent(
+            new CustomEvent('platzky:track', {
+                detail: { name: 'place_open', props: { id: theplace.uuid } },
+            }),
+        );
+    }, [theplace.uuid]);
+
     const renderContent = () => {
         if (place?.error) {
             return <p>{t('loadLocationError')}</p>;
