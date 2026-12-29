@@ -49,8 +49,9 @@ const LocationDetailsBoxWrapper = ({ theplace }) => {
         };
     }, [theplace.uuid]);
 
-    // Mounted on the first showing and kept, so each place counts once per page load. Not a
-    // `data-track` click: a link opens the popup too, and a marker click can also close it.
+    // Mounted on the first showing and kept, so reopening a place does not count again until a
+    // filter change rebuilds the markers. Not a `data-track` click: a link opens the popup too,
+    // and a marker click can also close it.
     useEffect(() => {
         document.dispatchEvent(
             new CustomEvent('platzky:track', {

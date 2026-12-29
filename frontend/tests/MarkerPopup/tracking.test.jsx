@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MapContainer } from 'react-leaflet';
 import LocationDetailsBox from '../../src/components/MarkerPopup/LocationDetails';
 import MarkerPopup from '../../src/components/MarkerPopup/MarkerPopup';
@@ -95,7 +95,7 @@ describe('place_open', () => {
 
         open();
 
-        await waitFor(() => expect(screen.getByText(place.title)).toBeInTheDocument());
+        expect(await screen.findByText(place.title)).toBeInTheDocument();
         expect(events).toEqual([{ name: 'place_open', props: { id: '21231' } }]);
     });
 });
