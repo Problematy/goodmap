@@ -49,6 +49,17 @@ const LocationDetailsBoxWrapper = ({ theplace }) => {
         };
     }, [theplace.uuid]);
 
+    // Mounted on the first showing and kept, so reopening a place does not count again until a
+    // filter change rebuilds the markers. Not a `data-track` click: a link opens the popup too,
+    // and a marker click can also close it.
+    useEffect(() => {
+        document.dispatchEvent(
+            new CustomEvent('platzky:track', {
+                detail: { name: 'place_open', props: { id: theplace.uuid } },
+            }),
+        );
+    }, [theplace.uuid]);
+
     const renderContent = () => {
         if (place?.error) {
             return <p>{t('loadLocationError')}</p>;

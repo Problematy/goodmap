@@ -7,7 +7,8 @@ import sys
 import tempfile
 import types
 from collections.abc import Mapping, Sequence
-from typing import Any, ClassVar
+from types import MappingProxyType
+from typing import Any
 from unittest import mock
 from unittest.mock import MagicMock, patch
 
@@ -851,13 +852,13 @@ def test_shortcodes_for_marker_fields_honours_both_keys() -> None:
         accepted_content_types: Mapping[ContentType, str] = {
             ALL_CONTENT_TYPES: "Wraps whatever it is given; no constraint on where."
         }
-        shortcodes: ClassVar[dict[str, Shortcode]] = {"testfieldsc": _FieldSC()}
+        shortcodes = MappingProxyType({"testfieldsc": _FieldSC()})
 
     class _PluginB(ContentTransformerPluginBase):
         accepted_content_types: Mapping[ContentType, str] = {
             "post": "Only meaningful in long-form prose."
         }
-        shortcodes: ClassVar[dict[str, Shortcode]] = {"testpostsc": _PostSC()}
+        shortcodes = MappingProxyType({"testpostsc": _PostSC()})
 
     granted = [*BUILTIN_CONTENT_TYPES, goodmap.MARKER_FIELD_CONTENT_TYPE]
     config = _make_test_app_config(

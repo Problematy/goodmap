@@ -284,6 +284,8 @@ const NavigateMeButton = ({ place }) => {
     const { t } = useTranslation();
     return (
         <a
+            data-track="place_action"
+            data-track-action="navigate"
             href={`geo:${place.position[0]},${place.position[1]}?q=${place.position[0]},${place.position[1]}`}
             style={{ textDecoration: 'none', alignItems: 'center', height: '20%' }}
         >
@@ -305,7 +307,7 @@ const NavigateMeButton = ({ place }) => {
 
 NavigateMeButton.propTypes = {
     place: PropTypes.shape({
-        position: ((props, propName, componentName) => {
+        position: (props, propName, componentName) => {
             const position = props[propName];
             if (!Array.isArray(position)) {
                 return new Error(
@@ -323,7 +325,7 @@ NavigateMeButton.propTypes = {
                 );
             }
             return null;
-        }).isRequired,
+        },
     }).isRequired,
 };
 
@@ -334,11 +336,12 @@ const SECTION_BY_TYPE = new Map([
     ['CTA', 'actions'],
 ]);
 
-// In display order. A `labelled` section pairs each value with its field name.
+// In display order. A `labelled` section pairs each value with its field name. Clicks anywhere in
+// a section with a `trackAction` are reported as that `place_action`.
 const SECTIONS = [
     { key: 'images', Container: ImagesSection, labelled: false },
     { key: 'details', Container: DetailsGrid, labelled: true },
-    { key: 'actions', Container: CTAContainer, labelled: false },
+    { key: 'actions', Container: CTAContainer, labelled: false, trackAction: 'cta' },
 ];
 
 const sectionOf = ([, value]) => SECTION_BY_TYPE.get(value?.type) ?? 'details';
@@ -361,11 +364,16 @@ const LocationDetails = ({ place }) => (
             {place.subtitle && <PopupSubtitle>{place.subtitle}</PopupSubtitle>}
         </PopupHeader>
 
-        {SECTIONS.map(({ key, Container, labelled }) => {
+        {SECTIONS.map(({ key, Container, labelled, trackAction }) => {
             const entries = place.data.filter(entry => sectionOf(entry) === key);
             if (entries.length === 0) return null;
             return (
-                <Container key={key}>
+                // The server renders the links, so their container carries the event.
+                <Container
+                    key={key}
+                    data-track={trackAction && 'place_action'}
+                    data-track-action={trackAction}
+                >
                     {/* Keyed by position: labels are translated, so two fields may share one.
                         The server's order is fixed per place, so the position is stable. */}
                     {entries.map(([category, value], index) =>
@@ -374,7 +382,16 @@ const LocationDetails = ({ place }) => (
                             <React.Fragment key={index}>
                                 <DetailLabel>{category}</DetailLabel>
                                 <DetailValue>
-                                    <LocationDetailsValue valueToDisplay={value} />
+                                    {/* Not on DetailValue: it fills the column, so clicks beside
+                                        the link would count too. */}
+                                    <span
+                                        data-track={
+                                            value?.type === 'hyperlink' ? 'place_action' : undefined
+                                        }
+                                        data-track-action="link"
+                                    >
+                                        <LocationDetailsValue valueToDisplay={value} />
+                                    </span>
                                 </DetailValue>
                             </React.Fragment>
                         ) : (
@@ -442,7 +459,13 @@ const ShareLocationButton = ({ place }) => {
     };
 
     return (
-        <ActionButton type="button" onClick={handleShare} $hoverColor="#1976d2">
+        <ActionButton
+            type="button"
+            data-track="place_action"
+            data-track-action="share"
+            onClick={handleShare}
+            $hoverColor="#1976d2"
+        >
             <ShareIcon style={{ fontSize: 14 }} />
             <span>{t('shareLocation')}</span>
         </ActionButton>
@@ -470,7 +493,7 @@ ShareLocationButton.propTypes = {
  * @param {number[]} props.place.position - Coordinates [latitude, longitude]
  * @param {Object} props.place.metadata - Metadata object
  * @param {string} props.place.metadata.uuid - Unique identifier for the location
- * @returns {React.ReactElement} Fragment containing location details, navigation button, and report form
+ * @returns {React.ReactElement} Element containing location details, navigation button, and report form
  */
 const LocationDetailsBox = ({ place }) => {
     const { t } = useTranslation();
@@ -478,7 +501,8 @@ const LocationDetailsBox = ({ place }) => {
     const toggleForm = () => setShowForm(!showForm);
 
     return (
-        <>
+        // Every tracked click inside also gets these props.
+        <div data-track-source="marker_popup" data-track-id={place.metadata.uuid}>
             <LocationDetails place={place} />
 
             <div
@@ -509,7 +533,7 @@ const LocationDetailsBox = ({ place }) => {
                 </ActionButton>
             </div>
             {showForm && <ReportProblemForm placeId={place.metadata.uuid} />}
-        </>
+        </div>
     );
 };
 
