@@ -2456,14 +2456,14 @@ files = [
 
 [[package]]
 name = "platzky"
-version = "2.0.0a23"
+version = "2.0.0a24"
 description = "Not only blog engine"
 optional = false
 python-versions = "<4.0,>=3.10"
 groups = ["main"]
 files = [
-    {file = "platzky-2.0.0a23-py3-none-any.whl", hash = "sha256:1a3de360ac9744d620a44ee7c2d99d04f8f83af90e2705857aab7d9655bfdfdf"},
-    {file = "platzky-2.0.0a23.tar.gz", hash = "sha256:a16c4f94ce90b081e3f130478bca17d2e209806de76702adc9f3a92ea99efca0"},
+    {file = "platzky-2.0.0a24-py3-none-any.whl", hash = "sha256:f2796142042839d825877e8f64ea48c9a95e48f8254b380e654efcad41353c07"},
+    {file = "platzky-2.0.0a24.tar.gz", hash = "sha256:5104687517ac53f316b1aa9b67d708a27d46480b8aab34be743bccdad00532d5"},
 ]
 
 [package.dependencies]
@@ -4545,4 +4545,4 @@ docs = ["myst-parser", "sphinx", "sphinx-rtd-theme"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.10"
-content-hash = "475f6907ebace10675a5c6a2264c41d894658c51c2bec94c4da1c6b43f171a77"
+content-hash = "e5bac3f5091bc8f4ff06379f5d7a4b65ec5e6b3acdd779ad8bcf7b6d00844889"

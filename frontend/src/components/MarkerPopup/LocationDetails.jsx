@@ -286,7 +286,6 @@ const NavigateMeButton = ({ place }) => {
         <a
             data-track="place_action"
             data-track-action="navigate"
-            data-track-id={place.metadata.uuid}
             href={`geo:${place.position[0]},${place.position[1]}?q=${place.position[0]},${place.position[1]}`}
             style={{ textDecoration: 'none', alignItems: 'center', height: '20%' }}
         >
@@ -327,9 +326,6 @@ NavigateMeButton.propTypes = {
             }
             return null;
         },
-        metadata: PropTypes.shape({
-            uuid: PropTypes.string.isRequired,
-        }).isRequired,
     }).isRequired,
 };
 
@@ -340,11 +336,12 @@ const SECTION_BY_TYPE = new Map([
     ['CTA', 'actions'],
 ]);
 
-// In display order. A `labelled` section pairs each value with its field name.
+// In display order. A `labelled` section pairs each value with its field name. Clicks anywhere in
+// a section with a `trackAction` are reported as that `place_action`.
 const SECTIONS = [
     { key: 'images', Container: ImagesSection, labelled: false },
     { key: 'details', Container: DetailsGrid, labelled: true },
-    { key: 'actions', Container: CTAContainer, labelled: false },
+    { key: 'actions', Container: CTAContainer, labelled: false, trackAction: 'cta' },
 ];
 
 const sectionOf = ([, value]) => SECTION_BY_TYPE.get(value?.type) ?? 'details';
@@ -367,16 +364,15 @@ const LocationDetails = ({ place }) => (
             {place.subtitle && <PopupSubtitle>{place.subtitle}</PopupSubtitle>}
         </PopupHeader>
 
-        {SECTIONS.map(({ key, Container, labelled }) => {
+        {SECTIONS.map(({ key, Container, labelled, trackAction }) => {
             const entries = place.data.filter(entry => sectionOf(entry) === key);
             if (entries.length === 0) return null;
             return (
-                // The server renders the CTA links, so their container carries the event.
+                // The server renders the links, so their container carries the event.
                 <Container
                     key={key}
-                    data-track={key === 'actions' ? 'place_action' : undefined}
-                    data-track-action="cta"
-                    data-track-id={place.metadata.uuid}
+                    data-track={trackAction && 'place_action'}
+                    data-track-action={trackAction}
                 >
                     {/* Keyed by position: labels are translated, so two fields may share one.
                         The server's order is fixed per place, so the position is stable. */}
@@ -393,7 +389,6 @@ const LocationDetails = ({ place }) => (
                                             value?.type === 'hyperlink' ? 'place_action' : undefined
                                         }
                                         data-track-action="link"
-                                        data-track-id={place.metadata.uuid}
                                     >
                                         <LocationDetailsValue valueToDisplay={value} />
                                     </span>
@@ -417,9 +412,6 @@ LocationDetails.propTypes = {
         // [category, value] tuples where value's shape varies by field type - can't be typed more precisely.
         // eslint-disable-next-line react/forbid-prop-types
         data: PropTypes.arrayOf(PropTypes.array).isRequired,
-        metadata: PropTypes.shape({
-            uuid: PropTypes.string.isRequired,
-        }).isRequired,
     }).isRequired,
 };
 
@@ -471,7 +463,6 @@ const ShareLocationButton = ({ place }) => {
             type="button"
             data-track="place_action"
             data-track-action="share"
-            data-track-id={place.metadata.uuid}
             onClick={handleShare}
             $hoverColor="#1976d2"
         >
@@ -502,7 +493,7 @@ ShareLocationButton.propTypes = {
  * @param {number[]} props.place.position - Coordinates [latitude, longitude]
  * @param {Object} props.place.metadata - Metadata object
  * @param {string} props.place.metadata.uuid - Unique identifier for the location
- * @returns {React.ReactElement} Fragment containing location details, navigation button, and report form
+ * @returns {React.ReactElement} Element containing location details, navigation button, and report form
  */
 const LocationDetailsBox = ({ place }) => {
     const { t } = useTranslation();
@@ -510,7 +501,8 @@ const LocationDetailsBox = ({ place }) => {
     const toggleForm = () => setShowForm(!showForm);
 
     return (
-        <>
+        // Every tracked click inside also gets these props.
+        <div data-track-source="marker_popup" data-track-id={place.metadata.uuid}>
             <LocationDetails place={place} />
 
             <div
@@ -541,7 +533,7 @@ const LocationDetailsBox = ({ place }) => {
                 </ActionButton>
             </div>
             {showForm && <ReportProblemForm placeId={place.metadata.uuid} />}
-        </>
+        </div>
     );
 };
 

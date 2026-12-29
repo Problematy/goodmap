@@ -24,12 +24,20 @@ const place = {
     metadata: { uuid: '21231' },
 };
 
-// Platzky's track.js reports a click as the nearest `data-track` ancestor's attributes.
-const trackedAs = element => ({ ...element.closest('[data-track]')?.dataset });
+// Platzky's track.js reports a click as the nearest `data-track` element, with the attributes of
+// everything around it added.
+const trackedAs = element => {
+    let attributes = {};
+    for (let node = element.closest('[data-track]'); node; node = node.parentElement) {
+        attributes = { ...node.dataset, ...attributes };
+    }
+    return attributes;
+};
 
 const placeAction = action => ({
     track: 'place_action',
     trackAction: action,
+    trackSource: 'marker_popup',
     trackId: '21231',
 });
 
