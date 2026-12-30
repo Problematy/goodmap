@@ -2,6 +2,13 @@
 
 <!-- version list -->
 
+## [2.0.0-alpha.13](https://github.com/Problematy/goodmap/compare/2.0.0-alpha.12...2.0.0-alpha.13) (2026-12-29)
+
+
+### Features
+
+* track place open and place action events in marker popup ([#414](https://github.com/Problematy/goodmap/issues/414)) ([71f9f34](https://github.com/Problematy/goodmap/commit/71f9f34661aef730ea0ff2c5ff9e703a2d7c20c1))
+
 ## [2.0.0-alpha.12](https://github.com/Problematy/goodmap/compare/2.0.0-alpha.11...2.0.0-alpha.12) (2026-11-16)
 
 
